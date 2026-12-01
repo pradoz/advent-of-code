@@ -56,7 +56,9 @@ class UnionFind:
 
 
 def read_file(fname):
-    with open(fname) as f:
+    from pathlib import Path
+
+    with open(Path(__file__).resolve().parents[1] / fname) as f:
         lines = [line.rstrip("\n") for line in f.readlines() if line.strip()]
     return lines
 

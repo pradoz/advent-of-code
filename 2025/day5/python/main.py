@@ -1,5 +1,7 @@
 def read_file(fname, transformer):
-    with open(fname) as f:
+    from pathlib import Path
+
+    with open(Path(__file__).resolve().parents[1] / fname) as f:
         data = [line for line in f.readlines()]
     return transformer(data)
 

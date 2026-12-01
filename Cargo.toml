@@ -1,7 +1,10 @@
 [workspace]
 members = [
     "aoc_utils",
-    "2025/day*",
+    "*/day*/rust",
 ]
 
 resolver = "2"
+
+[workspace.dependencies]
+aoc_utils = { path = "aoc_utils" }

@@ -1,2 +1,7 @@
-target
-input.txt
+target/
+build/
+input*.txt
+sample*.txt
+__pycache__/
+*.py[cod]
+/tests/.tmp-*/
