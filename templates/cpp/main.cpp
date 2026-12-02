@@ -1,16 +1,21 @@
 #include <fstream>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
-std::vector<std::string> read(std::istream& input) {
-    // TODO: parse the input for this puzzle.
-    std::vector<std::string> lines;
-    std::string line;
-    while (std::getline(input, line)) {
-        lines.push_back(line);
+void read(const std::string& fname, std::vector<std::string>& data) {
+    std::ifstream input("../" + fname);
+    if (!input) {
+        throw std::runtime_error("Could not open " + fname);
     }
-    return lines;
+    // TODO: parse the input for this puzzle.
+    for (std::string line; std::getline(input, line);) {
+        data.push_back(line);
+    }
+    if (input.bad()) {
+        throw std::runtime_error("Could not read " + fname);
+    }
 }
 
 std::string part1(const std::vector<std::string>&) {
@@ -26,16 +31,8 @@ std::string part2(const std::vector<std::string>&) {
 int main() {
     std::string fname = "sample.txt";
     // fname = "input.txt"; // gitignored
-    std::ifstream input("../" + fname);
-    if (!input) {
-        std::cerr << "Could not open " << fname << "\n";
-        return 1;
-    }
-    const auto data = read(input);
-    if (input.bad()) {
-        std::cerr << "Could not read " << fname << "\n";
-        return 1;
-    }
+    std::vector<std::string> data;
+    read(fname, data);
 
     const auto part1_result = part1(data);
     const auto part2_result = part2(data);

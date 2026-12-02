@@ -162,6 +162,42 @@ class ScaffoldTests(unittest.TestCase):
         self.run_scaffold("python", "2026", "1", success=False)
         self.assertEqual(list(outside.iterdir()), [])
 
+    @unittest.skipUnless(shutil.which("c++"), "Reader test requires C++")
+    def test_cpp_reader_populates_caller_data_and_reports_missing_files(self):
+        self.run_scaffold("cpp", "2026", "1")
+        day = self.root / "2026/day1"
+        (day / "sample.txt").write_text("alpha\n\nbeta\n")
+        source = (day / "cpp/main.cpp").read_text().split("int main() {", 1)[0]
+        check = self.root / "read_check.cpp"
+        check.write_text(source + r'''
+#include <cassert>
+int main() {
+    std::vector<std::string> data;
+    read("sample.txt", data);
+    assert((data == std::vector<std::string>{"alpha", "", "beta"}));
+    std::vector<std::string> empty;
+    read("input.txt", empty);
+    assert(empty.empty());
+    bool failed = false;
+    try {
+        read("missing.txt", data);
+    } catch (const std::runtime_error& error) {
+        failed = true;
+        assert(std::string(error.what()) == "Could not open missing.txt");
+    }
+    assert(failed);
+}
+''')
+        executable = self.root / "read_check"
+        for command in [
+            ["c++", "-std=c++20", str(check), "-o", str(executable)],
+            [str(executable)],
+        ]:
+            result = subprocess.run(
+                command, cwd=day / "cpp", capture_output=True, text=True, timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     @unittest.skipUnless(
         all(shutil.which(tool) for tool in ("cargo", "go", "cmake", "c++")),
         "Smoke tests require Rust, Go, CMake, and C++",

@@ -83,10 +83,6 @@ int main() {
   // fname = "input.txt"; // gitignored
   std::vector<unsigned int> data;
   read(fname, data);
-  std::cout << "[";
-  for (const auto d : data)
-    std::cout << d << " ";
-  std::cout << "]" << std::endl;
 
   const auto part1_result = part1(data);
   const auto part2_result = part2(data);
