@@ -8,6 +8,8 @@ One repository for every year, with independent implementations per language.
 .
 |-- new.sh
 |-- Cargo.toml                 # Rust workspace across all years
+|-- CMakeLists.txt             # C++ workspace across all years
+|-- .clangd                    # Uses build/compile_commands.json
 |-- Cargo.lock
 |-- aoc_utils/                 # Shared Rust utilities; not tied to a year
 |-- templates/
@@ -120,14 +122,24 @@ There is no root `go.work` file to update when adding a year or day.
 ### C++
 
 ```bash
-cmake -S 2026/day1/cpp -B 2026/day1/cpp/build
-cmake --build 2026/day1/cpp/build
-(cd 2026/day1/cpp && ./build/solution)
+cmake -S . -B build
+cmake --build build --target aoc2026_day1
+cmake --build build --target run_aoc2026_day1
 ```
 
-The starter uses C++17 and CMake 3.16 or newer. Run the binary from the language
-directory, where the parent holds sample/input files. Build directories are
-gitignored.
+The root CMake project discovers `YEAR/dayN/cpp/CMakeLists.txt` files and uses
+unique targets such as `aoc2026_day1`. To build every C++ day, run
+`cmake --build build` without a target. New day projects are discovered on the
+next build; rerun the configure command if needed.
+
+All compiler commands are recorded in one `build/compile_commands.json`.
+The root `.clangd` points clangd at that database, so there is no per-day editor
+configuration. Binaries are under `build/bin/`. Each `run_...` target launches
+its binary from the language directory so existing sample/input paths work.
+
+The workspace and starters require C++20 and CMake 3.16 or newer. Build artifacts stay in the
+root `build/` directory, which is gitignored. Do not configure separate day-level
+build directories.
 
 ## Existing 2025 solutions
 
@@ -159,8 +171,8 @@ python3 -m unittest discover -s tests -v
 The Python tests cover scaffolding all four languages, argument validation,
 calling from another directory, refusing overwrites and symlinks, preserving
 shared sample/input files, Python file selection, and distinct Rust packages
-across years. When Cargo, Go, CMake,
-and a C++ compiler are installed, they also build and run all four generated
-starters with their documented input interfaces in an isolated temporary
-workspace. Otherwise, the
-build/run test is skipped. No network access or puzzle inputs are needed.
+across years. When Cargo, Go, CMake, and a C++ compiler are installed, they also
+build and run all four generated starters in an isolated workspace. The C++
+check covers unique targets across years, the shared compilation database, and
+auto-discovery of newly added days. Otherwise, the build/run test is skipped.
+No network access or puzzle inputs are needed.

@@ -20,6 +20,7 @@ class ScaffoldTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         shutil.copy(ROOT / "new.sh", self.root)
         shutil.copy(ROOT / "Cargo.toml", self.root)
+        shutil.copy(ROOT / "CMakeLists.txt", self.root)
         shutil.copytree(ROOT / "templates", self.root / "templates")
         shutil.copytree(ROOT / "aoc_utils", self.root / "aoc_utils")
 
@@ -168,8 +169,9 @@ class ScaffoldTests(unittest.TestCase):
     def test_generated_programs_build_and_run(self):
         for language in ("python", "rust", "go", "cpp"):
             self.run_scaffold(language, "2026", "1")
-        # Exercise automatic Cargo discovery across years, too.
+        # Exercise automatic workspace discovery and names across years.
         self.run_scaffold("rust", "2027", "1")
+        self.run_scaffold("cpp", "2027", "1")
         env = dict(os.environ, GOWORK="off", GOPROXY="off", GOSUMDB="off")
 
         def run(command, cwd=self.root, input=None):
@@ -186,16 +188,33 @@ class ScaffoldTests(unittest.TestCase):
         metadata = json.loads(run(["cargo", "metadata", "--offline", "--format-version", "1", "--no-deps"]))
         names = {package["name"] for package in metadata["packages"]}
         self.assertEqual(names, {"aoc_utils", "aoc2026-day1", "aoc2027-day1"})
-        run(["cmake", "-S", str(day / "cpp"), "-B", str(day / "cpp/build")])
-        run(["cmake", "--build", str(day / "cpp/build")])
+        build = self.root / "build"
+        run(["cmake", "-S", str(self.root), "-B", str(build)])
+        run(["cmake", "--build", str(build)])
+        database = json.loads((build / "compile_commands.json").read_text())
+        self.assertEqual(
+            {Path(entry["file"]) for entry in database},
+            {day / "cpp/main.cpp", self.root / "2027/day1/cpp/main.cpp"},
+        )
+        self.assertTrue((build / "bin/aoc2027_day1").is_file())
+        output = run(["cmake", "--build", str(build), "--target", "run_aoc2026_day1"])
+        self.assertIn("Part 1: TODO\nPart 2: TODO\n", output)
         for command, cwd in [
             ([sys.executable, str(day / "python/main.py")], self.root),
             (["cargo", "run", "--offline", "--quiet", "-p", "aoc2026-day1"], self.root),
             (["go", "run", "."], day / "go"),
-            ([str(day / "cpp/build/solution")], day / "cpp"),
+            ([str(build / "bin/aoc2026_day1")], day / "cpp"),
         ]:
             with self.subTest(command=command):
                 self.assertEqual(run(command, cwd), "Part 1: TODO\nPart 2: TODO\n")
+
+        # A new day must join the shared database on the next build.
+        self.run_scaffold("cpp", "2028", "2")
+        run(["cmake", "--build", str(build)])
+        database = json.loads((build / "compile_commands.json").read_text())
+        self.assertEqual(len(database), 3)
+        self.assertIn(self.root / "2028/day2/cpp/main.cpp", {Path(entry["file"]) for entry in database})
+        self.assertTrue((build / "bin/aoc2028_day2").is_file())
 
 
 if __name__ == "__main__":
